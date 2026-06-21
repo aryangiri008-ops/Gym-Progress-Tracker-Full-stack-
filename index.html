@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IronLog — Gym Progress Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- SETUP MODAL -->
+<div id="setupModal" class="modal-overlay active">
+  <div class="modal-box setup-modal">
+    <div class="setup-logo"> Iron Leg</div>
+    <h2>Build Your Profile</h2>
+    <p class="setup-sub">Let's personalize your fitness journey</p>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" id="setupName" placeholder="ENTER YOR NAME">
+      </div>
+      <div class="form-group">
+        <label>Age</label>
+        <input type="number" id="setupAge" placeholder=" EX-25" min="10" max="100">
+      </div>
+      <div class="form-group">
+        <label>Gender</label>
+        <select id="setupGender">
+          <option value="">Select</option>
+          <option value="Male">Male</option>
+          <option value="Female">Female</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Height (cm)</label>
+        <input type="number" id="setupHeight" placeholder="175" min="100" max="250">
+      </div>
+      <div class="form-group">
+        <label>Current Weight (kg)</label>
+        <input type="number" id="setupWeight" placeholder="75" step="0.1">
+      </div>
+      <div class="form-group">
+        <label>Goal Weight (kg)</label>
+        <input type="number" id="setupGoalWeight" placeholder="70" step="0.1">
+      </div>
+      <div class="form-group full-width">
+        <label>Fitness Goal</label>
+        <select id="setupGoal">
+          <option value="Weight Loss">Weight Loss</option>
+          <option value="Muscle Gain">Muscle Gain</option>
+          <option value="Maintenance">Maintenance</option>
+          <option value="Endurance">Endurance</option>
+        </select>
+      </div>
+      <div class="form-group full-width">
+        <label>Target Date</label>
+        <input type="date" id="setupTargetDate">
+      </div>
+    </div>
+    <button class="btn-primary full-width" onclick="saveProfile()">Start Tracking →</button>
+  </div>
+</div>
+
+<!--NOTIFICATION-->
+<div id="notification" class="notification"></div>
+
+<!-- HEADER -->
+<header class="app-header">
+  <div class="header-left">
+    <span class="logo">Iron-Leg</span>
+  </div>
+  <nav class="nav-tabs">
+    <button class="nav-tab active" data-tab="dashboard">Dashboard</button>
+    <button class="nav-tab" data-tab="workouts">Workouts</button>
+    <button class="nav-tab" data-tab="measurements">Measurements</button>
+    <button class="nav-tab" data-tab="progress">Progress</button>
+    <button class="nav-tab" data-tab="goals">Goals</button>
+    <button class="nav-tab" data-tab="history">History</button>
+    <button class="nav-tab" data-tab="records">PRs</button>
+    <button class="nav-tab" data-tab="nutrition">Nutrition</button>
+  </nav>
+  <div class="header-right">
+    <button class="icon-btn" onclick="toggleTheme()" title="Toggle theme">🌙</button>
+    <button class="icon-btn" onclick="exportData()" title="Export data">⬇️</button>
+    <button class="avatar-btn" onclick="openProfile()" id="headerAvatar">A</button>
+  </div>
+</header>
+
+<!-- MOBILE NAV -->
+<nav class="mobile-nav">
+  <button class="mob-tab active" data-tab="dashboard"></button>
+  <button class="mob-tab" data-tab="workouts"></button>
+  <button class="mob-tab" data-tab="measurements"></button>
+  <button class="mob-tab" data-tab="progress"></button>
+  <button class="mob-tab" data-tab="goals"></button>
+  <button class="mob-tab" data-tab="history"></button>
+  <button class="mob-tab" data-tab="records"></button>
+  <button class="mob-tab" data-tab="nutrition"></button>
+</nav>
+
+<main class="app-main">
+
+<!-- ===== DASHBOARD TAB ===== -->
+<section class="tab-section active" id="tab-dashboard">
+  <div class="section-header">
+    <div>
+      <h1 id="dashGreeting">Good morning!</h1>
+      <p id="dashDate" class="section-sub"></p>
+    </div>
+    <div class="streak-badge" id="streakBadge">🔥 <span id="streakCount">0</span> day streak</div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card accent">
+      <div class="stat-label">Current Weight</div>
+      <div class="stat-value" id="dashWeight">—</div>
+      <div class="stat-unit">kg</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Goal Progress</div>
+      <div class="stat-value" id="dashProgress">0%</div>
+      <div class="progress-bar-wrap"><div class="progress-bar" id="dashProgressBar"></div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total Workouts</div>
+      <div class="stat-value" id="dashWorkouts">0</div>
+      <div class="stat-unit">sessions</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Days to Goal</div>
+      <div class="stat-value" id="dashDaysLeft">—</div>
+      <div class="stat-unit">remaining</div>
+    </div>
+  </div>
+
+  <!-- Quote -->
+  <div class="quote-card" id="dailyQuote"></div>
+
+  <!-- Achievements -->
+  <div class="section-title">Achievements</div>
+  <div class="badges-grid" id="badgesGrid"></div>
+
+  <!-- Quick log -->
+  <div class="section-title">Quick Log Weight</div>
+  <div class="quick-log-row">
+    <input type="number" id="quickWeight" placeholder="Enter today's weight (kg)" step="0.1">
+    <button class="btn-primary" onclick="quickLogWeight()">Log</button>
+  </div>
+</section>
+
+<!-- ===== WORKOUTS TAB ===== -->
+<section class="tab-section" id="tab-workouts">
+  <div class="section-header">
+    <h1>Log Workout</h1>
+  </div>
+  <div class="card">
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Exercise Name</label>
+        <input type="text" id="exName" placeholder="Bench Press, Squat...">
+      </div>
+      <div class="form-group">
+        <label>Category</label>
+        <select id="exCategory">
+          <option>Chest</option><option>Back</option><option>Legs</option>
+          <option>Arms</option><option>Shoulders</option><option>Core</option>
+          <option>Cardio</option><option>Full Body</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Sets</label>
+        <input type="number" id="exSets" placeholder="3" min="1">
+      </div>
+      <div class="form-group">
+        <label>Reps</label>
+        <input type="number" id="exReps" placeholder="10" min="1">
+      </div>
+      <div class="form-group">
+        <label>Weight (kg)</label>
+        <input type="number" id="exWeight" placeholder="60" step="0.5" min="0">
+      </div>
+      <div class="form-group">
+        <label>Duration (min)</label>
+        <input type="number" id="exDuration" placeholder="45" min="1">
+      </div>
+      <div class="form-group">
+        <label>Date</label>
+        <input type="date" id="exDate">
+      </div>
+      <div class="form-group">
+        <label>Notes</label>
+        <input type="text" id="exNotes" placeholder="Felt strong today...">
+      </div>
+    </div>
+    <button class="btn-primary" onclick="logWorkout()">Add Exercise</button>
+  </div>
+
+  <div class="section-title">Today's Exercises</div>
+  <div id="todayExercises" class="exercise-list"></div>
+</section>
+
+<!-- ===== MEASUREMENTS TAB ===== -->
+<section class="tab-section" id="tab-measurements">
+  <div class="section-header"><h1>Body Measurements</h1></div>
+  <div class="card">
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Weight (kg)</label>
+        <input type="number" id="mWeight" placeholder="75" step="0.1">
+      </div>
+      <div class="form-group">
+        <label>Chest (cm)</label>
+        <input type="number" id="mChest" placeholder="100" step="0.5">
+      </div>
+      <div class="form-group">
+        <label>Waist (cm)</label>
+        <input type="number" id="mWaist" placeholder="80" step="0.5">
+      </div>
+      <div class="form-group">
+        <label>Arms (cm)</label>
+        <input type="number" id="mArms" placeholder="35" step="0.5">
+      </div>
+      <div class="form-group">
+        <label>Thighs (cm)</label>
+        <input type="number" id="mThighs" placeholder="55" step="0.5">
+      </div>
+      <div class="form-group">
+        <label>Date</label>
+        <input type="date" id="mDate">
+      </div>
+    </div>
+    <button class="btn-primary" onclick="logMeasurement()">Save Measurements</button>
+  </div>
+
+  <div class="bmi-card" id="bmiCard">
+    <div class="bmi-label">BMI</div>
+    <div class="bmi-value" id="bmiValue">—</div>
+    <div class="bmi-status" id="bmiStatus"></div>
+  </div>
+
+  <div class="section-title">Measurement History</div>
+  <div id="measurementHistory" class="measurement-table-wrap"></div>
+</section>
+
+<!-- ===== PROGRESS TAB ===== -->
+<section class="tab-section" id="tab-progress">
+  <div class="section-header"><h1>Progress Charts</h1></div>
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-title">Weight Progress</div>
+      <canvas id="weightChart"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Strength Progress (kg lifted)</div>
+      <canvas id="strengthChart"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Workout Frequency</div>
+      <canvas id="frequencyChart"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Monthly Summary</div>
+      <canvas id="monthlyChart"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- ===== GOALS TAB ===== -->
+<section class="tab-section" id="tab-goals">
+  <div class="section-header"><h1>Goal Management</h1></div>
+  <div class="card">
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Goal Title</label>
+        <input type="text" id="goalTitle" placeholder="Bench 100kg, Run 5km...">
+      </div>
+      <div class="form-group">
+        <label>Target Value</label>
+        <input type="number" id="goalTarget" placeholder="100">
+      </div>
+      <div class="form-group">
+        <label>Current Value</label>
+        <input type="number" id="goalCurrent" placeholder="70">
+      </div>
+      <div class="form-group">
+        <label>Unit</label>
+        <input type="text" id="goalUnit" placeholder="kg, km, reps...">
+      </div>
+      <div class="form-group">
+        <label>Target Date</label>
+        <input type="date" id="goalDate">
+      </div>
+    </div>
+    <button class="btn-primary" onclick="addGoal()">Add Goal</button>
+  </div>
+  <div class="section-title">Active Goals</div>
+  <div id="goalsList" class="goals-list"></div>
+</section>
+
+<!-- ===== HISTORY TAB ===== -->
+<section class="tab-section" id="tab-history">
+  <div class="section-header"><h1>Workout History</h1></div>
+  <div class="filter-row">
+    <input type="text" id="historySearch" placeholder="Search exercises..." oninput="renderHistory()">
+    <select id="historyCategory" onchange="renderHistory()">
+      <option value="">All Categories</option>
+      <option>Chest</option><option>Back</option><option>Legs</option>
+      <option>Arms</option><option>Shoulders</option><option>Core</option>
+      <option>Cardio</option><option>Full Body</option>
+    </select>
+  </div>
+  <div id="historyList" class="history-list"></div>
+</section>
+
+<!-- ===== RECORDS TAB ===== -->
+<section class="tab-section" id="tab-records">
+  <div class="section-header"><h1>Personal Records</h1></div>
+  <div class="pr-grid" id="prGrid"></div>
+  <div class="section-title">Add / Update Record</div>
+  <div class="card">
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Exercise</label>
+        <input type="text" id="prExercise" placeholder="Bench Press, Deadlift...">
+      </div>
+      <div class="form-group">
+        <label>Weight (kg)</label>
+        <input type="number" id="prWeight" placeholder="100" step="0.5">
+      </div>
+      <div class="form-group">
+        <label>Reps</label>
+        <input type="number" id="prReps" placeholder="1">
+      </div>
+      <div class="form-group">
+        <label>Date</label>
+        <input type="date" id="prDate">
+      </div>
+    </div>
+    <button class="btn-primary" onclick="addPR()">Save Record</button>
+  </div>
+</section>
+
+<!-- ===== NUTRITION TAB ===== -->
+<section class="tab-section" id="tab-nutrition">
+  <div class="section-header"><h1>Nutrition Tracker</h1></div>
+  <div class="card">
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Calories (kcal)</label>
+        <input type="number" id="nCalories" placeholder="2000">
+      </div>
+      <div class="form-group">
+        <label>Protein (g)</label>
+        <input type="number" id="nProtein" placeholder="150">
+      </div>
+      <div class="form-group">
+        <label>Carbs (g)</label>
+        <input type="number" id="nCarbs" placeholder="200">
+      </div>
+      <div class="form-group">
+        <label>Fats (g)</label>
+        <input type="number" id="nFats" placeholder="60">
+      </div>
+      <div class="form-group">
+        <label>Water (ml)</label>
+        <input type="number" id="nWater" placeholder="2500">
+      </div>
+      <div class="form-group">
+        <label>Date</label>
+        <input type="date" id="nDate">
+      </div>
+    </div>
+    <button class="btn-primary" onclick="logNutrition()">Log Nutrition</button>
+  </div>
+  <div class="section-title">Today's Intake</div>
+  <div class="nutrition-rings" id="nutritionRings"></div>
+  <div class="section-title">Nutrition History</div>
+  <div id="nutritionHistory" class="history-list"></div>
+</section>
+
+</main>
+
+<!-- PROFILE MODAL -->
+<div id="profileModal" class="modal-overlay">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2>Edit Profile</h2>
+      <button class="close-btn" onclick="closeProfile()">✕</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group"><label>Name</label><input type="text" id="editName"></div>
+      <div class="form-group"><label>Age</label><input type="number" id="editAge"></div>
+      <div class="form-group"><label>Gender</label>
+        <select id="editGender"><option>Male</option><option>Female</option><option>Other</option></select>
+      </div>
+      <div class="form-group"><label>Height (cm)</label><input type="number" id="editHeight"></div>
+      <div class="form-group"><label>Current Weight (kg)</label><input type="number" id="editWeight" step="0.1"></div>
+      <div class="form-group"><label>Goal Weight (kg)</label><input type="number" id="editGoalWeight" step="0.1"></div>
+      <div class="form-group full-width"><label>Fitness Goal</label>
+        <select id="editGoal">
+          <option>Weight Loss</option><option>Muscle Gain</option><option>Maintenance</option><option>Endurance</option>
+        </select>
+      </div>
+      <div class="form-group full-width"><label>Target Date</label><input type="date" id="editTargetDate"></div>
+    </div>
+    <button class="btn-primary full-width" onclick="saveEditProfile()">Save Changes</button>
+    <button class="btn-danger full-width" onclick="clearAllData()">Reset All Data</button>
+  </div>
+</div>
+
+<!-- EDIT WORKOUT MODAL -->
+<div id="editWorkoutModal" class="modal-overlay">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2>Edit Workout</h2>
+      <button class="close-btn" onclick="closeEditWorkout()">✕</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group"><label>Exercise</label><input type="text" id="ewName"></div>
+      <div class="form-group"><label>Category</label>
+        <select id="ewCategory">
+          <option>Chest</option><option>Back</option><option>Legs</option><option>Arms</option>
+          <option>Shoulders</option><option>Core</option><option>Cardio</option><option>Full Body</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Sets</label><input type="number" id="ewSets"></div>
+      <div class="form-group"><label>Reps</label><input type="number" id="ewReps"></div>
+      <div class="form-group"><label>Weight (kg)</label><input type="number" id="ewWeight" step="0.5"></div>
+      <div class="form-group"><label>Duration (min)</label><input type="number" id="ewDuration"></div>
+      <div class="form-group full-width"><label>Notes</label><input type="text" id="ewNotes"></div>
+    </div>
+    <input type="hidden" id="ewIndex">
+    <button class="btn-primary full-width" onclick="saveEditWorkout()">Save Changes</button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
